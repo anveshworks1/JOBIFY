@@ -222,6 +222,14 @@ _FEATURE_CARDS: tuple[tuple[str, str, str, str, str, str], ...] = (
         "app_pages/bullet_rewriter.py",
         "quick_rewriter_btn",
     ),
+    (
+        "Improve",
+        "jobify-badge-teal",
+        "ATS Resume Builder",
+        "Optimize your PDF or DOCX resume for a JD, preview templates, and export PDF/DOCX.",
+        "app_pages/ats_resume_builder.py",
+        "quick_builder_btn",
+    ),
 )
 
 with st.grid(2, gap="medium"):

@@ -1037,6 +1037,142 @@ textarea:focus-visible,
     font-weight: 500;
 }
 
+/* ATS Resume Builder live paper preview & comparison cards */
+.jobify-resume-paper {
+    background-color: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    padding: 28px 34px;
+    color: #111827;
+    margin-top: 0.4rem;
+}
+
+.jobify-resume-paper .ats-doc {
+    color: #111827;
+    line-height: 1.44;
+    font-size: 0.91rem;
+}
+
+.jobify-resume-paper .ats-template-professional {
+    font-family: Georgia, 'Times New Roman', serif;
+}
+
+.jobify-resume-paper .ats-template-minimal,
+.jobify-resume-paper .ats-template-technical {
+    font-family: 'Inter', Arial, sans-serif;
+}
+
+.jobify-resume-paper .ats-header {
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+}
+
+.jobify-resume-paper .ats-template-professional .ats-header {
+    text-align: center;
+    border-bottom: 2px solid #1E3A8A;
+}
+
+.jobify-resume-paper .ats-template-minimal .ats-header {
+    text-align: left;
+    border-bottom: 1px solid #D1D5DB;
+}
+
+.jobify-resume-paper .ats-template-technical .ats-header {
+    text-align: left;
+    border-bottom: 2px solid #0F766E;
+}
+
+.jobify-resume-paper .ats-name {
+    font-size: 1.48rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 2px 0;
+}
+
+.jobify-resume-paper .ats-role {
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: #334155;
+    margin: 0 0 4px 0;
+}
+
+.jobify-resume-paper .ats-contact {
+    font-size: 0.84rem;
+    color: #374151;
+    margin: 0;
+}
+
+.jobify-resume-paper .ats-section-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid #E5E7EB;
+    margin: 13px 0 6px 0;
+    padding-bottom: 2px;
+}
+
+.jobify-resume-paper .ats-template-professional .ats-section-title {
+    color: #1E3A8A;
+}
+
+.jobify-resume-paper .ats-template-minimal .ats-section-title {
+    color: #374151;
+}
+
+.jobify-resume-paper .ats-template-technical .ats-section-title {
+    color: #0F766E;
+}
+
+.jobify-resume-paper .ats-summary,
+.jobify-resume-paper .ats-skills {
+    margin: 0 0 6px 0;
+    color: #1F2937;
+}
+
+.jobify-resume-paper .ats-entry {
+    margin: 0 0 8px 0;
+}
+
+.jobify-resume-paper .ats-entry-head {
+    font-weight: 700;
+    color: #111827;
+    margin: 0 0 2px 0;
+}
+
+.jobify-resume-paper .ats-entry-sub {
+    font-weight: 500;
+    color: #475569;
+}
+
+.jobify-resume-paper .ats-tech-tag {
+    font-weight: 600;
+    color: #0F766E;
+    font-size: 0.88em;
+}
+
+.jobify-resume-paper .ats-list {
+    margin: 2px 0 4px 18px;
+    padding: 0;
+}
+
+.jobify-resume-paper .ats-list li {
+    margin: 0 0 3px 0;
+    color: #1F2937;
+}
+
+.jobify-delta-pill {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background-color: #DCFCE7;
+    color: #166534;
+    border: 1px solid #86EFAC;
+}
+
 /* Responsive stacking and hidden floating hero card on narrow screens */
 @media (max-width: 900px) {
     .jobify-hero-preview {

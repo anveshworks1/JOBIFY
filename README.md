@@ -16,7 +16,8 @@
 5. **Interactive Overview & Skill Matrix**: Light SaaS dashboard with circular ECharts match gauges, donut/bar breakdowns, status-colored Skill Matrix tables with CSV export, and a **Clear my data** session/index cleanup action.
 6. **Resume Coach**: Parses resume sections (`Summary`, `Skills`, `Internships`, `Experience`, `Projects`, `Education`, `Certifications`), provides fresher-friendly guidance when `Projects`/`Internships` appear without `Experience`, and explains why each improvement matters.
 7. **ATS Bullet Rewriter**: Filters meaningful bullets from Projects, Experience, Internships, and Achievements, generates three distinct ATS alternatives (`Action-First`, `Skill-Focused`, `Impact-Ready`) without inventing facts or metrics, highlights `[add verified metric]` placeholders, and provides one-click copy buttons.
-8. **Automatic Gemini AI + Offline Fallback**: Reads `GEMINI_API_KEY` from `.env` via `python-dotenv` without exposing secrets, enables Gemini automatically when configured (toggleable under **Advanced settings**), and falls back cleanly to deterministic offline mode whenever unavailable or rate-limited.
+8. **ATS-Friendly Resume Builder**: Accepts PDF and DOCX resumes, parses editable structured sections, audits ATS formatting and weak content, optimizes summaries and action-verb bullets strictly from verified candidate experience, compares estimated Original vs. Optimized ATS scores, previews three single-column ATS templates (`Professional`, `Minimal`, `Technical`), and exports clean PDF and DOCX files.
+9. **Automatic Gemini AI + Offline Fallback**: Reads `GEMINI_API_KEY` from `.env` via `python-dotenv` without exposing secrets, enables Gemini automatically when configured (toggleable under **Advanced settings**), and falls back cleanly to deterministic offline mode whenever unavailable or rate-limited.
 
 ---
 
@@ -31,13 +32,18 @@ JOBIFY/
 │   ├── resume_analyzer.py      # PDF upload, target JD input, analysis workflow & ECharts charts
 │   ├── skill_matrix.py         # Explicit/Inferred/Missing table, CSV export & evidence cards
 │   ├── resume_coach.py         # Section diagnostics & JD-aligned improvement suggestions
-│   └── bullet_rewriter.py      # Meaningful bullet filter, 3 ATS rewrites & copy buttons
+│   ├── bullet_rewriter.py      # Meaningful bullet filter, 3 ATS rewrites & copy buttons
+│   └── ats_resume_builder.py   # PDF/DOCX builder, ATS score comparison, templates & export
 ├── src/
 │   ├── __init__.py
 │   ├── config.py               # Environment loading (.env) & AppConfig
 │   ├── styles.py               # Centralized light SaaS CSS injected from app.py
 │   ├── utils.py                # Text normalization, snippet splitting & boundary-safe regex helpers
 │   ├── pdf_processor.py        # PyMuPDF PDF validation and text extraction
+│   ├── resume_parser.py        # PDF/DOCX extraction, ATS layout checks & structured parsing
+│   ├── resume_optimizer.py     # Grounded ATS keyword/bullet optimization & score comparison
+│   ├── resume_templates.py     # Professional, Minimal & Technical single-column templates
+│   ├── resume_exporter.py      # PyMuPDF PDF & python-docx ATS resume generators
 │   ├── skill_extractor.py      # Canonical skill taxonomy, aliases & relation map
 │   ├── vector_store.py         # LangChain text splitting, ChromaDB persistence & retrieval
 │   ├── matcher.py              # Explicit/Inferred/Missing classification, scoring & DataFrames
@@ -53,6 +59,7 @@ JOBIFY/
 │   ├── test_matcher.py
 │   ├── test_vector_store.py
 │   ├── test_phase2.py
+│   ├── test_resume_builder.py
 │   └── test_app.py
 ├── app.py                      # Streamlit entrypoint configuring navigation, sidebar & footer
 ├── requirements.txt            # Project dependencies

@@ -104,6 +104,12 @@ pages = {
             icon=":material/edit_note:",
             help="Generate three distinct ATS-friendly rewrites for existing resume bullets.",
         ),
+        st.Page(
+            "app_pages/ats_resume_builder.py",
+            title="ATS Resume Builder",
+            icon=":material/description:",
+            help="Build, optimize, preview, and download an ATS-friendly PDF or DOCX resume.",
+        ),
     ],
 }
 

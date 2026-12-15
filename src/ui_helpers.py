@@ -153,6 +153,13 @@ def init_session_state(config: AppConfig) -> None:
         "chroma_index_info": None,
         "data_cleared_notice": False,
         "show_resume_preview": False,
+        "builder_doc_result": None,
+        "builder_doc_digest": "",
+        "builder_filename": "",
+        "builder_structured_resume": None,
+        "builder_jd_text": "",
+        "builder_optimization_result": None,
+        "builder_template": "Professional",
     }
     for key, value in defaults.items():
         if key not in st.session_state:
@@ -305,6 +312,13 @@ def clear_user_data(config: AppConfig) -> None:
     st.session_state["chroma_index_info"] = None
     st.session_state["ai_result_cache"] = {}
     st.session_state["last_analysis_summary"] = None
+    st.session_state["builder_doc_result"] = None
+    st.session_state["builder_doc_digest"] = ""
+    st.session_state["builder_filename"] = ""
+    st.session_state["builder_structured_resume"] = None
+    st.session_state["builder_jd_text"] = ""
+    st.session_state["builder_optimization_result"] = None
+    st.session_state["builder_template"] = "Professional"
     st.session_state["pending_clear_jd"] = True
     st.session_state["data_cleared_notice"] = True
     st.switch_page("app_pages/overview.py")

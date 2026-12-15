@@ -17,6 +17,7 @@ ALL_PAGES = [
     "app_pages/skill_matrix.py",
     "app_pages/resume_coach.py",
     "app_pages/bullet_rewriter.py",
+    "app_pages/ats_resume_builder.py",
 ]
 
 _TEST_JD_TEXT = (
@@ -392,6 +393,58 @@ class TestJobifyApp(unittest.TestCase):
         md_inf = " ".join(m.value for m in at.markdown)
         self.assertIn("Inferred Skills", md_inf)
         self.assertIn("Explicit Skills", md_inf)
+
+    def test_ats_resume_builder_docx_and_pdf_end_to_end(self) -> None:
+        import io
+        import docx
+
+        doc = docx.Document()
+        doc.add_paragraph("Riya Sharma - Backend Developer")
+        doc.add_paragraph("riya@example.com | +91-9876543210")
+        doc.add_paragraph("Skills")
+        doc.add_paragraph("Python, FastAPI, Git")
+        doc.add_paragraph("Projects")
+        doc.add_paragraph("Student Portal | FastAPI, PostgreSQL")
+        doc.add_paragraph("- Worked on backend API routes and SQL queries.")
+        doc.add_paragraph("Education")
+        doc.add_paragraph("B.Tech Computer Science")
+        docx_buf = io.BytesIO()
+        doc.save(docx_buf)
+
+        at = AppTest.from_file(APP_PATH, default_timeout=20).run()
+        at.session_state["use_gemini_toggle"] = False
+        at.switch_page("app_pages/ats_resume_builder.py").run()
+        self.assertFalse(at.exception)
+
+        # Upload DOCX resume, paste JD, and generate optimized resume
+        at.file_uploader(key="builder_file_uploader").upload("riya.docx", docx_buf.getvalue()).run()
+        self.assertFalse(at.exception)
+        self.assertIsNotNone(at.session_state["builder_structured_resume"])
+
+        at.text_area(key="builder_jd_input").set_value(_TEST_JD_TEXT).run()
+        at.button(key="builder_optimize_btn").click().run()
+        self.assertFalse(at.exception)
+        opt_res = at.session_state["builder_optimization_result"]
+        self.assertIsNotNone(opt_res)
+
+        builder_md = " ".join(m.value for m in at.markdown)
+        self.assertIn("Original Resume ATS Score", builder_md)
+        self.assertIn("Optimized Resume ATS Score", builder_md)
+        self.assertIn("ats-template-professional", builder_md)
+
+        # Switch template to Technical and confirm preview + download buttons exist
+        at.radio(key="builder_template").set_value("Technical").run()
+        self.assertFalse(at.exception)
+        self.assertTrue(any("ats-template-technical" in m.value for m in at.markdown))
+        self.assertIsNotNone(at.get_by_key("builder_download_pdf_btn"))
+        self.assertIsNotNone(at.get_by_key("builder_download_docx_btn"))
+
+        # Also verify PDF upload works directly on ATS Resume Builder
+        at.file_uploader(key="builder_file_uploader").upload(
+            "riya.pdf", _sample_resume_pdf_bytes()
+        ).run()
+        self.assertFalse(at.exception)
+        self.assertEqual(at.session_state["builder_doc_result"].file_type, "pdf")
 
 
 if __name__ == "__main__":
