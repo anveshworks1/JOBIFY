@@ -1,0 +1,13 @@
+# Core MVP dependencies
+streamlit>=1.57.0
+pymupdf>=2.2
+pandas>=2.2.0
+python-dotenv>=1.0.0
+
+# Phase 2 semantic search & Gemini integration dependencies
+chromadb>=1.0.0
+langchain>=1.0.0
+langchain-text-splitters>=1.0.0
+langchain-chroma>=1.0.0
+langchain-google-genai>=4.0.0
+google-genai>=3.0.0

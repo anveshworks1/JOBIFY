@@ -1,0 +1,69 @@
+# JOBIFY Modern Light SaaS Theme
+# Canvas: #F8FAFC | Cards: #FFFFFF | Primary: #4F46E5 | Text: #0F172A
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#4F46E5"
+backgroundColor = "#F8FAFC"
+secondaryBackgroundColor = "#FFFFFF"
+codeBackgroundColor = "#F1F5F9"
+textColor = "#0F172A"
+linkColor = "#4F46E5"
+borderColor = "#E2E8F0"
+codeTextColor = "#0F172A"
+
+font = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "'Space Grotesk':https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+
+baseFontSize = 15
+baseFontWeight = 400
+codeFontSize = "0.85rem"
+headingFontSizes = ["30px", "22px", "18px", "16px", "14px", "13px"]
+headingFontWeights = [700, 600, 600, 600, 500, 500]
+metricValueFontSize = "1.85rem"
+metricValueFontWeight = 700
+
+baseRadius = "0.875rem"
+buttonRadius = "0.625rem"
+showWidgetBorder = true
+showSidebarBorder = true
+linkUnderline = false
+paddingTop = "1.25rem"
+paddingBottom = "2.5rem"
+
+greenColor = "#16A34A"
+violetColor = "#4F46E5"
+orangeColor = "#D97706"
+yellowColor = "#D97706"
+redColor = "#E11D48"
+blueColor = "#0D9488"
+grayColor = "#64748B"
+
+chartCategoricalColors = [
+    "#22C55E",
+    "#F59E0B",
+    "#F43F5E",
+    "#4F46E5",
+    "#14B8A6",
+    "#7C3AED",
+]
+
+dataframeBorderColor = "#E2E8F0"
+dataframeHeaderBackgroundColor = "#F1F5F9"
+dataframeHeaderTextColor = "#0F172A"
+
+[theme.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F8FAFC"
+codeBackgroundColor = "#F1F5F9"
+textColor = "#0F172A"
+codeTextColor = "#0F172A"
+borderColor = "#E2E8F0"
+primaryColor = "#4F46E5"
+linkColor = "#4F46E5"
+paddingTop = "1.25rem"
+paddingBottom = "1.5rem"
