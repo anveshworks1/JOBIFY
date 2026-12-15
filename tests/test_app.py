@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -49,6 +50,9 @@ def _sample_resume_pdf_bytes() -> bytes:
 
 
 class TestJobifyApp(unittest.TestCase):
+    def tearDown(self) -> None:
+        gc.collect()
+
     def test_initial_overview_and_removed_ui_absent(self) -> None:
         at = AppTest.from_file(APP_PATH, default_timeout=20).run()
         self.assertFalse(at.exception)
@@ -416,10 +420,13 @@ class TestJobifyApp(unittest.TestCase):
         at.switch_page("app_pages/ats_resume_builder.py").run()
         self.assertFalse(at.exception)
 
-        # Upload DOCX resume, paste JD, and generate optimized resume
+        # Upload DOCX resume -> verify sidebar Active Resume stays synchronized immediately!
         at.file_uploader(key="builder_file_uploader").upload("riya.docx", docx_buf.getvalue()).run()
         self.assertFalse(at.exception)
         self.assertIsNotNone(at.session_state["builder_structured_resume"])
+        sidebar_md = " ".join(m.value for m in at.sidebar.markdown)
+        self.assertIn("riya.docx", sidebar_md)
+        self.assertNotIn("No resume uploaded", sidebar_md)
 
         at.text_area(key="builder_jd_input").set_value(_TEST_JD_TEXT).run()
         at.button(key="builder_optimize_btn").click().run()
@@ -428,9 +435,13 @@ class TestJobifyApp(unittest.TestCase):
         self.assertIsNotNone(opt_res)
 
         builder_md = " ".join(m.value for m in at.markdown)
-        self.assertIn("Original Resume ATS Score", builder_md)
-        self.assertIn("Optimized Resume ATS Score", builder_md)
+        self.assertIn("Resume–JD Match Score", builder_md)
+        self.assertIn("ATS Formatting Score", builder_md)
+        self.assertIn("Section Completeness Score", builder_md)
+        self.assertIn("What Was Improved", builder_md)
+        self.assertIn("1. Upload Resume", builder_md)
         self.assertIn("ats-template-professional", builder_md)
+        self.assertTrue(any("latest match" in m.value.lower() for m in at.sidebar.markdown))
 
         # Switch template to Technical and confirm preview + download buttons exist
         at.radio(key="builder_template").set_value("Technical").run()
@@ -438,13 +449,39 @@ class TestJobifyApp(unittest.TestCase):
         self.assertTrue(any("ats-template-technical" in m.value for m in at.markdown))
         self.assertIsNotNone(at.get_by_key("builder_download_pdf_btn"))
         self.assertIsNotNone(at.get_by_key("builder_download_docx_btn"))
+        self.assertIsNotNone(at.get_by_key("builder_download_report_btn"))
+        self.assertIsNotNone(at.get_by_key("builder_regen_full_btn"))
 
-        # Also verify PDF upload works directly on ATS Resume Builder
+        # Test Step 2 add + delete + undo works cleanly
+        orig_proj_cnt = len(at.session_state["builder_structured_resume"].projects)
+        at.button(key="bld_add_proj_btn").click().run()
+        self.assertEqual(len(at.session_state["builder_structured_resume"].projects), orig_proj_cnt + 1)
+        at.button(key="builder_undo_btn").click().run()
+        self.assertEqual(len(at.session_state["builder_structured_resume"].projects), orig_proj_cnt)
+
+        # Reject empty JD cleanly with warning
+        at.button(key="builder_clear_jd_btn").click().run()
+        at.button(key="builder_optimize_btn").click().run()
+        self.assertFalse(at.exception)
+        self.assertTrue(at.warning)
+
+        # Restore JD and test individual section regeneration without losing edits
+        at.text_area(key="builder_jd_input").set_value(_TEST_JD_TEXT).run()
+        at.button(key="regen_summary_btn").click().run()
+        self.assertFalse(at.exception)
+
+        # Replacing with PDF updates BOTH builder and sidebar cleanly
         at.file_uploader(key="builder_file_uploader").upload(
             "riya.pdf", _sample_resume_pdf_bytes()
         ).run()
         self.assertFalse(at.exception)
         self.assertEqual(at.session_state["builder_doc_result"].file_type, "pdf")
+        self.assertTrue(any("riya.pdf" in m.value for m in at.sidebar.markdown))
+
+        # Confirm Reset All clears sidebar and builder completely
+        at.button(key="builder_clear_btn").click().run()
+        self.assertFalse(at.exception)
+        self.assertTrue(any("No resume uploaded" in m.value for m in at.sidebar.markdown))
 
 
 if __name__ == "__main__":

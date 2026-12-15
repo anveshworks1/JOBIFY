@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import datetime
 import hashlib
 import html
+from typing import Literal
 
 import streamlit as st
 
@@ -149,6 +151,7 @@ def init_session_state(config: AppConfig) -> None:
         "pdf_result": None,
         "pdf_filename": "",
         "pdf_digest": "",
+        "pdf_suppressed_digest": "",
         "last_analysis_summary": None,
         "chroma_index_info": None,
         "data_cleared_notice": False,
@@ -160,6 +163,19 @@ def init_session_state(config: AppConfig) -> None:
         "builder_jd_text": "",
         "builder_optimization_result": None,
         "builder_template": "Professional",
+        "builder_opt_cache": {},
+        "builder_undo_stack": [],
+        "builder_version_history": [],
+        "builder_bullet_decisions": {},
+        "gemini_connection_result": None,
+        "gemini_runtime_state": "offline",
+        "gemini_runtime_message": "",
+        "active_resume_name": "",
+        "active_resume_format": "",
+        "active_resume_upload_status": "Not uploaded",
+        "active_resume_last_analyzed": "",
+        "active_resume_match_score": None,
+        "active_resume_opt_status": "Not optimized",
     }
     for key, value in defaults.items():
         if key not in st.session_state:
@@ -246,6 +262,9 @@ def handle_pdf_upload(uploaded_file: object | None, config: AppConfig) -> PDFExt
         pdf_bytes = uploaded_file.getvalue()  # type: ignore[attr-defined]
         filename = str(uploaded_file.name)  # type: ignore[attr-defined]
         digest = hashlib.sha256(pdf_bytes).hexdigest()
+        if digest == st.session_state.get("pdf_suppressed_digest"):
+            return st.session_state.get("pdf_result")
+        st.session_state["pdf_suppressed_digest"] = ""
         result = cached_extract_pdf(
             pdf_bytes=pdf_bytes,
             filename=filename,
@@ -262,11 +281,95 @@ def handle_pdf_upload(uploaded_file: object | None, config: AppConfig) -> PDFExt
         if not result.success:
             st.session_state["analysis_active"] = False
             st.session_state["chroma_index_info"] = None
+            st.session_state["active_resume_upload_status"] = "Upload error"
+        else:
+            st.session_state["active_resume_name"] = filename
+            st.session_state["active_resume_format"] = "PDF"
+            st.session_state["active_resume_upload_status"] = "Extracted"
         st.session_state["pdf_result"] = result
         st.session_state["pdf_filename"] = filename
         return result
 
     return st.session_state.get("pdf_result")
+
+
+def sync_active_resume_from_builder(
+    doc_result: object,
+    filename: str,
+    digest: str,
+) -> None:
+    """Keep sidebar and cross-page active resume state synchronized when uploading in Builder."""
+    st.session_state["active_resume_name"] = filename
+    file_fmt = str(getattr(doc_result, "file_type", "pdf")).upper()
+    st.session_state["active_resume_format"] = file_fmt
+    success = bool(getattr(doc_result, "success", False))
+    st.session_state["active_resume_upload_status"] = "Extracted" if success else "Error"
+
+    if success:
+        if digest != st.session_state.get("pdf_digest"):
+            st.session_state["analysis_active"] = False
+            st.session_state["chroma_index_info"] = None
+            st.session_state["selected_bullet_rewrite"] = None
+            st.session_state["ai_result_cache"] = {}
+            st.session_state["pdf_digest"] = digest
+            st.session_state["active_resume_match_score"] = None
+            st.session_state["active_resume_opt_status"] = "Pending optimization"
+        st.session_state["pdf_filename"] = filename
+        st.session_state["pdf_result"] = PDFExtractionResult(
+            success=True,
+            text=str(getattr(doc_result, "text", "")),
+            page_count=int(getattr(doc_result, "page_count", 1)),
+            pages_with_text=int(getattr(doc_result, "page_count", 1)),
+            word_count=int(getattr(doc_result, "word_count", 0)),
+            char_count=int(getattr(doc_result, "char_count", 0)),
+            warnings=list(getattr(doc_result, "warnings", [])),
+        )
+    else:
+        st.session_state["pdf_result"] = None
+        st.session_state["pdf_filename"] = ""
+        st.session_state["analysis_active"] = False
+
+
+def mark_active_analysis_timestamp(
+    match_score_pct: float | None = None,
+    *,
+    opt_status: str | None = None,
+) -> None:
+    """Record latest analysis timestamp, JD match score, and optimization status for sidebar display."""
+    st.session_state["active_resume_last_analyzed"] = datetime.datetime.now().strftime("%b %d, %H:%M")
+    if match_score_pct is not None:
+        st.session_state["active_resume_match_score"] = round(float(match_score_pct), 1)
+    if opt_status is not None:
+        st.session_state["active_resume_opt_status"] = opt_status
+
+
+def get_gemini_app_state(
+    config: AppConfig,
+) -> tuple[Literal["connected", "temporarily_unavailable", "offline"], str]:
+    """Return clean 3-state Gemini status: Connected, Temporarily Unavailable, or Offline Mode."""
+    if not is_gemini_enabled(config):
+        reason = (
+            "Offline Mode (Gemini toggle disabled)."
+            if config.gemini_configured
+            else "Offline Mode (GEMINI_API_KEY not configured)."
+        )
+        return "offline", reason
+
+    runtime_state = st.session_state.get("gemini_runtime_state", "")
+    runtime_msg = str(st.session_state.get("gemini_runtime_message", "")).strip()
+    if runtime_state == "temporarily_unavailable":
+        return "temporarily_unavailable", runtime_msg or "Gemini API temporarily unavailable; using offline fallback."
+    if runtime_state == "connected":
+        return "connected", runtime_msg or f"Connected · {config.gemini_model}"
+
+    conn_res = st.session_state.get("gemini_connection_result")
+    if conn_res is not None:
+        if getattr(conn_res, "connected", False):
+            latency = getattr(conn_res, "latency_ms", 0)
+            return "connected", f"Connected · {conn_res.model} ({latency} ms)"
+        return "temporarily_unavailable", str(getattr(conn_res, "message", "Gemini connection failed."))
+
+    return "offline", f"Gemini Configured ({config.gemini_model}) — click Test or Optimize to verify."
 
 
 def get_active_match_context(config: AppConfig) -> tuple[PDFExtractionResult | None, str, MatchReport | None]:
@@ -289,6 +392,10 @@ def get_active_match_context(config: AppConfig) -> tuple[PDFExtractionResult | N
         explicit_weight=config.explicit_weight,
         inferred_weight=config.default_inferred_weight,
     )
+    if not st.session_state.get("active_resume_last_analyzed"):
+        mark_active_analysis_timestamp(report.overall_match_pct)
+    else:
+        st.session_state["active_resume_match_score"] = round(float(report.overall_match_pct), 1)
     return pdf_result, analyzed_jd, report
 
 
@@ -302,6 +409,8 @@ def clear_user_data(config: AppConfig) -> None:
     )
     delete_active_collection(collection_name=collection_name, persist_directory=config.chroma_persist_dir)
 
+    st.session_state["pdf_suppressed_digest"] = str(st.session_state.get("pdf_digest", ""))
+    st.session_state["builder_suppressed_digest"] = str(st.session_state.get("builder_doc_digest", ""))
     st.session_state["pdf_result"] = None
     st.session_state["pdf_filename"] = ""
     st.session_state["pdf_digest"] = ""
@@ -318,7 +427,19 @@ def clear_user_data(config: AppConfig) -> None:
     st.session_state["builder_structured_resume"] = None
     st.session_state["builder_jd_text"] = ""
     st.session_state["builder_optimization_result"] = None
+    st.session_state["builder_opt_cache"] = {}
+    st.session_state["builder_undo_stack"] = []
+    st.session_state["builder_version_history"] = []
+    st.session_state["builder_bullet_decisions"] = {}
     st.session_state["builder_template"] = "Professional"
+    st.session_state["gemini_runtime_state"] = "offline"
+    st.session_state["gemini_runtime_message"] = ""
+    st.session_state["active_resume_name"] = ""
+    st.session_state["active_resume_format"] = ""
+    st.session_state["active_resume_upload_status"] = "Not uploaded"
+    st.session_state["active_resume_last_analyzed"] = ""
+    st.session_state["active_resume_match_score"] = None
+    st.session_state["active_resume_opt_status"] = "Not optimized"
     st.session_state["pending_clear_jd"] = True
     st.session_state["data_cleared_notice"] = True
     st.switch_page("app_pages/overview.py")

@@ -1126,8 +1126,9 @@ textarea:focus-visible,
 }
 
 .jobify-resume-paper .ats-summary,
-.jobify-resume-paper .ats-skills {
-    margin: 0 0 6px 0;
+.jobify-resume-paper .ats-skills,
+.jobify-resume-paper .ats-skill-line {
+    margin: 0 0 4px 0;
     color: #1F2937;
 }
 
@@ -1171,6 +1172,103 @@ textarea:focus-visible,
     background-color: #DCFCE7;
     color: #166534;
     border: 1px solid #86EFAC;
+}
+
+/* 4-step ATS Resume Builder stepper */
+.jobify-stepper {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0.4rem 0 1.15rem 0;
+}
+
+.jobify-step-item {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.jobify-step-item.is-done {
+    border-color: #BBF7D0;
+    background-color: #F0FDF4;
+    color: #166534;
+}
+
+.jobify-step-item.is-active {
+    border-color: #4F46E5;
+    background-color: #EEF2FF;
+    color: #3730A3;
+    box-shadow: 0 2px 8px rgba(79, 70, 229, 0.12);
+}
+
+.jobify-step-circle {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.76rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    background-color: #E2E8F0;
+    color: #334155;
+}
+
+.jobify-step-item.is-done .jobify-step-circle {
+    background-color: #22C55E;
+    color: #FFFFFF;
+}
+
+.jobify-step-item.is-active .jobify-step-circle {
+    background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+    color: #FFFFFF;
+}
+
+.jobify-score-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+}
+
+.jobify-score-big {
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #0F172A;
+    line-height: 1.1;
+}
+
+.jobify-compare-block {
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-left: 3px solid #94A3B8;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.87rem;
+    color: #1E293B;
+    line-height: 1.48;
+    margin-bottom: 8px;
+}
+
+.jobify-compare-block.is-improved {
+    background-color: #F5F3FF;
+    border-color: #DDD6FE;
+    border-left: 3px solid #4F46E5;
+}
+
+@media (max-width: 900px) {
+    .jobify-stepper {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 /* Responsive stacking and hidden floating hero card on narrow screens */

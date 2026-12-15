@@ -1,4 +1,4 @@
-"""Three ATS-friendly single-column resume templates for preview and PDF generation."""
+"""Three ATS-friendly single-column resume templates for preview and A4 PDF generation."""
 
 from __future__ import annotations
 
@@ -13,64 +13,99 @@ TEMPLATE_METADATA: dict[TemplateName, dict[str, str]] = {
     "Professional": {
         "audience": "Corporate, Consulting & General Roles",
         "description": "Classic centered header, structured section dividers, and clear chronological hierarchy.",
-        "ats_note": "Standard Helvetica/Times hierarchy, zero tables or multi-column text boxes.",
+        "ats_note": "Standard Times hierarchy, A4 single-column, categorized skills, zero tables.",
     },
     "Minimal": {
         "audience": "All Industries & Early-Career Roles",
-        "description": "Ultra-clean single-column sans-serif layout with generous whitespace and subtle hairline rules.",
-        "ats_note": "Maximum parser compatibility with minimal decorative styling.",
+        "description": "Ultra-clean single-column sans-serif layout prioritizing Experience/Projects before Skills.",
+        "ats_note": "Standard Helvetica hierarchy, A4 single-column, maximum legacy ATS parser clarity.",
     },
     "Technical": {
         "audience": "Software Engineers, Data & IT Roles",
-        "description": "Highlights Technical Skills right below Summary, followed by Experience and Projects with tech stacks.",
-        "ats_note": "Single-column engineering flow with explicit stack tags and clean links.",
+        "description": "Highlights categorized Technical Skills up front, followed by Experience and Projects.",
+        "ats_note": "Standard Helvetica hierarchy, explicit Languages/Frontend/Backend/DB/Tools rows.",
     },
 }
 
 
+def get_template_section_order(template_name: TemplateName) -> list[str]:
+    """Return canonical section ordering shared identically across preview, PDF, and DOCX."""
+    if template_name == "Minimal":
+        return [
+            "Summary",
+            "Experience",
+            "Projects",
+            "Skills",
+            "Education",
+            "Certifications",
+            "Additional Information",
+        ]
+    if template_name == "Technical":
+        return [
+            "Summary",
+            "Skills",
+            "Projects",
+            "Experience",
+            "Education",
+            "Certifications",
+            "Additional Information",
+        ]
+    return [
+        "Summary",
+        "Skills",
+        "Experience",
+        "Projects",
+        "Education",
+        "Certifications",
+        "Additional Information",
+    ]
+
+
 def _template_css(template_name: TemplateName, for_pdf: bool = False) -> str:
-    """Return shared CSS for either the live Streamlit preview or PyMuPDF Story PDF."""
+    """Return clean single-column CSS tuned for A4 1-page fit and anti-orphan headings."""
     if template_name == "Professional":
         font_family = "Times, 'Times New Roman', Georgia, serif" if for_pdf else "'Georgia', 'Times New Roman', serif"
         heading_color = "#1E293B"
         accent = "#1E3A8A"
         header_align = "center"
         border_style = "1.5px solid #1E3A8A"
-        name_size = "19pt" if for_pdf else "1.5rem"
+        name_size = "16.5pt" if for_pdf else "1.48rem"
     elif template_name == "Technical":
         font_family = "Helvetica, Arial, sans-serif" if for_pdf else "'Inter', Arial, sans-serif"
         heading_color = "#0F172A"
         accent = "#0F766E"
         header_align = "left"
         border_style = "1.5px solid #0F766E"
-        name_size = "18pt" if for_pdf else "1.45rem"
+        name_size = "16pt" if for_pdf else "1.45rem"
     else:  # Minimal
         font_family = "Helvetica, Arial, sans-serif" if for_pdf else "'Inter', Arial, sans-serif"
         heading_color = "#111827"
         accent = "#374151"
         header_align = "left"
         border_style = "1px solid #D1D5DB"
-        name_size = "18pt" if for_pdf else "1.42rem"
+        name_size = "16pt" if for_pdf else "1.42rem"
 
-    body_size = "10pt" if for_pdf else "0.9rem"
-    h2_size = "10.5pt" if for_pdf else "0.86rem"
-    page_pad = "0" if for_pdf else "28px 32px"
+    body_size = "9pt" if for_pdf else "0.9rem"
+    h2_size = "9.5pt" if for_pdf else "0.84rem"
+    line_height = "1.28" if for_pdf else "1.42"
+    sec_margin_top = "7pt" if for_pdf else "12px"
+    entry_margin_bottom = "4.5pt" if for_pdf else "8px"
 
     return (
-        f".ats-doc {{ font-family: {font_family}; color: #111827; line-height: 1.42; font-size: {body_size}; padding: {page_pad}; }}"
-        f".ats-header {{ text-align: {header_align}; margin-bottom: 10px; padding-bottom: 8px; border-bottom: {border_style}; }}"
-        f".ats-name {{ font-size: {name_size}; font-weight: 700; color: {heading_color}; margin: 0 0 2px 0; }}"
-        ".ats-role { font-size: 0.95em; font-weight: 600; color: #334155; margin: 0 0 4px 0; }"
+        f".ats-doc {{ font-family: {font_family}; color: #111827; line-height: {line_height}; font-size: {body_size}; }}"
+        f".ats-header {{ text-align: {header_align}; margin-bottom: 6pt; padding-bottom: 5pt; border-bottom: {border_style}; page-break-inside: avoid; break-inside: avoid; }}"
+        f".ats-name {{ font-size: {name_size}; font-weight: 700; color: {heading_color}; margin: 0 0 1.5pt 0; }}"
+        ".ats-role { font-size: 0.95em; font-weight: 600; color: #334155; margin: 0 0 2pt 0; }"
         ".ats-contact { font-size: 0.88em; color: #374151; margin: 0; }"
-        f".ats-section-title {{ font-size: {h2_size}; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: {accent}; border-bottom: 1px solid #E5E7EB; margin: 12px 0 6px 0; padding-bottom: 2px; }}"
-        ".ats-summary { margin: 0 0 6px 0; color: #1F2937; }"
-        ".ats-skills { margin: 0 0 6px 0; color: #1F2937; }"
-        ".ats-entry { margin: 0 0 8px 0; }"
-        ".ats-entry-head { font-weight: 700; color: #111827; margin: 0 0 2px 0; }"
+        f".ats-section-title {{ font-size: {h2_size}; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: {accent}; border-bottom: 0.75pt solid #D1D5DB; margin: {sec_margin_top} 0 3.5pt 0; padding-bottom: 1.5pt; page-break-after: avoid; break-after: avoid; }}"
+        ".ats-summary { margin: 0 0 3.5pt 0; color: #1F2937; page-break-inside: avoid; break-inside: avoid; }"
+        ".ats-skill-line { margin: 0 0 2pt 0; color: #1F2937; page-break-inside: avoid; break-inside: avoid; }"
+        f".ats-entry {{ margin: 0 0 {entry_margin_bottom} 0; page-break-inside: avoid; break-inside: avoid; }}"
+        ".ats-entry-head { font-weight: 700; color: #111827; margin: 0 0 1.5pt 0; page-break-after: avoid; break-after: avoid; }"
         ".ats-entry-sub { font-weight: 500; color: #4B5563; }"
         ".ats-tech-tag { font-weight: 600; color: #334155; font-size: 0.92em; }"
-        ".ats-list { margin: 2px 0 4px 18px; padding: 0; }"
-        ".ats-list li { margin: 0 0 2.5px 0; color: #1F2937; }"
+        ".ats-list { margin: 1.5pt 0 2.5pt 15pt; padding: 0; }"
+        ".ats-list li { margin: 0 0 1.5pt 0; color: #1F2937; }"
     )
 
 
@@ -80,12 +115,26 @@ def _render_section(title: str, inner_html: str) -> str:
     return f'<div class="ats-section-title">{html.escape(title)}</div>{inner_html}'
 
 
+def _format_contact_item_html(raw: str) -> str:
+    """Turn email and web URLs into clean clickable hyperlinks inside PDF and HTML preview."""
+    item = raw.strip()
+    if not item:
+        return ""
+    if "@" in item and " " not in item and not item.startswith(("http://", "https://")):
+        esc = html.escape(item)
+        return f'<a href="mailto:{esc}" style="color:#1E3A8A; text-decoration:none;">{esc}</a>'
+    if "/" in item or "." in item and " " not in item:
+        href = item if item.startswith(("http://", "https://")) else f"https://{item}"
+        return f'<a href="{html.escape(href)}" style="color:#1E3A8A; text-decoration:none;">{html.escape(item)}</a>'
+    return html.escape(item)
+
+
 def build_resume_html_document(
     resume: StructuredResume,
     template_name: TemplateName = "Professional",
     for_pdf: bool = False,
 ) -> str:
-    """Build single-column, ATS-readable HTML for preview or PDF Story generation."""
+    """Build single-column, ATS-readable HTML matching DOCX section order for preview or A4 PDF."""
     css = _template_css(template_name, for_pdf=for_pdf)
 
     name_html = f'<div class="ats-name">{html.escape(resume.full_name or "Candidate Name")}</div>'
@@ -94,36 +143,46 @@ def build_resume_html_document(
         if resume.target_role.strip()
         else ""
     )
-    contact_parts = [
-        html.escape(part.strip())
-        for part in (resume.email, resume.phone, resume.location, resume.links)
-        if part and part.strip()
-    ]
+    raw_contact_tokens: list[str] = []
+    for part in (resume.email, resume.phone, resume.location):
+        if part and part.strip():
+            raw_contact_tokens.append(part.strip())
+    if resume.links and resume.links.strip():
+        for link_tok in resume.links.split("|"):
+            if link_tok.strip():
+                raw_contact_tokens.append(link_tok.strip())
+    contact_parts = [_format_contact_item_html(tok) for tok in raw_contact_tokens]
     contact_html = (
         f'<div class="ats-contact">{" &nbsp;|&nbsp; ".join(contact_parts)}</div>'
         if contact_parts
         else ""
     )
 
-    sections_html: list[str] = []
-
-    if resume.summary.strip():
-        sections_html.append(
-            _render_section(
-                "Professional Summary",
-                f'<p class="ats-summary">{html.escape(resume.summary.strip())}</p>',
-            )
+    def _summary_block() -> str:
+        if not resume.summary.strip():
+            return ""
+        return _render_section(
+            "Professional Summary",
+            f'<p class="ats-summary">{html.escape(resume.summary.strip())}</p>',
         )
 
     def _skills_block() -> str:
-        if not resume.skills:
-            return ""
-        skills_text = ", ".join(s.strip() for s in resume.skills if s.strip())
-        if template_name == "Technical":
-            body = f'<p class="ats-skills"><strong>Core Technologies &amp; Skills:</strong> {html.escape(skills_text)}</p>'
-        else:
-            body = f'<p class="ats-skills">{html.escape(skills_text)}</p>'
-        return _render_section("Technical Skills" if template_name == "Technical" else "Skills", body)
+        title = "Technical Skills" if template_name == "Technical" else "Skills"
+        if resume.skill_categories:
+            lines: list[str] = []
+            for cat, items in resume.skill_categories.items():
+                clean_items = [s.strip() for s in items if s.strip()]
+                if clean_items:
+                    lines.append(
+                        f'<p class="ats-skill-line"><strong>{html.escape(cat)}:</strong> '
+                        f'{html.escape(", ".join(clean_items))}</p>'
+                    )
+            if lines:
+                return _render_section(title, "".join(lines))
+        if resume.skills:
+            skills_text = ", ".join(s.strip() for s in resume.skills if s.strip())
+            return _render_section(title, f'<p class="ats-skill-line">{html.escape(skills_text)}</p>')
+        return ""
 
     def _experience_block() -> str:
         if not resume.experience:
@@ -180,14 +239,27 @@ def build_resume_html_document(
         lis = "".join(f"<li>{html.escape(item)}</li>" for item in items)
         return _render_section("Certifications & Achievements", f'<ul class="ats-list">{lis}</ul>')
 
-    if template_name == "Technical":
-        ordered_blocks = [_skills_block(), _experience_block(), _projects_block(), _education_block(), _cert_block()]
-    elif template_name == "Minimal":
-        ordered_blocks = [_experience_block(), _projects_block(), _skills_block(), _education_block(), _cert_block()]
-    else:  # Professional
-        ordered_blocks = [_skills_block(), _experience_block(), _projects_block(), _education_block(), _cert_block()]
+    def _additional_block() -> str:
+        items = [a.strip() for a in resume.additional_info if a.strip()]
+        if not items:
+            return ""
+        lis = "".join(f"<li>{html.escape(item)}</li>" for item in items)
+        return _render_section("Additional Information", f'<ul class="ats-list">{lis}</ul>')
 
-    sections_html.extend(b for b in ordered_blocks if b)
+    block_map = {
+        "Summary": _summary_block,
+        "Skills": _skills_block,
+        "Experience": _experience_block,
+        "Projects": _projects_block,
+        "Education": _education_block,
+        "Certifications": _cert_block,
+        "Additional Information": _additional_block,
+    }
+    sections_html = [
+        rendered
+        for sec_name in get_template_section_order(template_name)
+        if (rendered := block_map[sec_name]())
+    ]
 
     body = (
         f'<div class="ats-doc ats-template-{template_name.lower()}">'

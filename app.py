@@ -8,10 +8,12 @@ import html
 import streamlit as st
 
 from src.config import get_config
+from src.llm_client import GeminiConnectionResult, test_gemini_connection
 from src.styles import inject_global_styles
 from src.ui_helpers import (
     clear_user_data,
     get_active_match_context,
+    get_gemini_app_state,
     init_session_state,
     match_tier,
     match_tier_chip_class,
@@ -125,54 +127,131 @@ with st.sidebar:
                 key="use_gemini_toggle",
                 help="Automatically uses Gemini AI when configured; turn off for offline-only mode.",
             )
+            if st.button(
+                "Test Gemini Connection",
+                icon=":material/wifi_tethering:",
+                key="test_gemini_connection_btn",
+                width="stretch",
+            ):
+                with st.spinner("Testing Gemini API connection..."):
+                    conn_out = test_gemini_connection()
+                    st.session_state["gemini_connection_result"] = conn_out
+                    if conn_out.connected:
+                        st.session_state["gemini_runtime_state"] = "connected"
+                        st.session_state["gemini_runtime_message"] = (
+                            f"Connected · {conn_out.model} ({conn_out.latency_ms} ms)"
+                        )
+                    else:
+                        st.session_state["gemini_runtime_state"] = "temporarily_unavailable"
+                        st.session_state["gemini_runtime_message"] = conn_out.message
+            conn_res: GeminiConnectionResult | None = st.session_state.get("gemini_connection_result")
+            if conn_res is not None:
+                if conn_res.connected:
+                    st.success(conn_res.message, icon=":material/check_circle:")
+                else:
+                    st.warning(conn_res.message, icon=":material/warning:")
+            elif st.session_state.get("use_gemini_toggle"):
+                st.caption(f"Model: {config.gemini_model} · Click Test to verify live API access.")
+            else:
+                st.caption("Offline Mode active (Gemini toggle is off).")
         else:
             st.toggle(
                 "Use Gemini AI",
                 value=False,
                 disabled=True,
                 key="use_gemini_disabled_toggle",
-                help="Configure GEMINI_API_KEY in .env to enable Gemini AI.",
+                help="Configure GEMINI_API_KEY in .env or Streamlit Secrets to enable Gemini AI.",
             )
+            st.caption("Offline Mode (GEMINI_API_KEY not configured).")
+
+    # Compact live Gemini 3-state indicator visible even when Advanced settings is collapsed.
+    g_state, g_msg = get_gemini_app_state(config)
+    if g_state == "connected":
+        g_chip_cls, g_lbl = "jobify-chip-explicit", "Gemini Connected"
+    elif g_state == "temporarily_unavailable":
+        g_chip_cls, g_lbl = "jobify-chip-inferred", "Gemini Unavailable"
+    else:
+        g_chip_cls, g_lbl = "jobify-chip-low", "Offline Mode"
+    st.markdown(
+        f'<div style="margin:2px 0 6px 0;" title="{html.escape(g_msg)}">'
+        f'<span class="jobify-chip {g_chip_cls}">{g_lbl}</span></div>',
+        unsafe_allow_html=True,
+    )
 
 current_page.run()
 scroll_to_top(current_page.url_path)
 render_footer()
 
-# Compact active-resume card at the bottom of the sidebar.
+# Compact active-resume card synchronized across Overview, Resume Analyzer, and ATS Resume Builder.
 with st.sidebar:
     pdf_res, _jd, active_report = get_active_match_context(config)
-    active_resume = st.session_state.get("pdf_filename") or "No resume uploaded"
+    builder_doc = st.session_state.get("builder_doc_result")
+    builder_opt = st.session_state.get("builder_optimization_result")
+
+    active_resume = (
+        st.session_state.get("active_resume_name")
+        or st.session_state.get("pdf_filename")
+        or st.session_state.get("builder_filename")
+        or "No resume uploaded"
+    )
+    active_fmt = (
+        st.session_state.get("active_resume_format")
+        or ("DOCX" if (builder_doc is not None and getattr(builder_doc, "file_type", "") == "docx") else ("PDF" if (pdf_res is not None and pdf_res.success) else ""))
+    )
+    upload_status = st.session_state.get("active_resume_upload_status") or (
+        "Extracted" if ((pdf_res is not None and pdf_res.success) or (builder_doc is not None and getattr(builder_doc, "success", False))) else "Not uploaded"
+    )
+    last_analyzed = st.session_state.get("active_resume_last_analyzed", "")
+    latest_score = (
+        active_report.overall_match_pct
+        if active_report is not None
+        else (
+            builder_opt.optimized_score.jd_match_score_pct
+            if builder_opt is not None
+            else st.session_state.get("active_resume_match_score")
+        )
+    )
+    opt_status = (
+        ("Optimized (Gemini AI)" if builder_opt.mode == "gemini" else "Optimized (Offline)")
+        if builder_opt is not None
+        else st.session_state.get("active_resume_opt_status", "Not optimized")
+    )
+    has_active_file = active_resume != "No resume uploaded"
     escaped_name = html.escape(active_resume)
+
     with st.container(border=True):
         st.markdown('<div class="jobify-sidebar-label">ACTIVE RESUME</div>', unsafe_allow_html=True)
+        fmt_badge = (
+            f' <span class="jobify-chip jobify-chip-indigo" style="font-size:0.68rem; padding:1px 6px;">{html.escape(active_fmt)}</span>'
+            if active_fmt
+            else ""
+        )
         st.markdown(
-            f'<span class="jobify-filename-ellipsis" title="{escaped_name}">{escaped_name}</span>',
+            f'<div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">'
+            f'<span class="jobify-filename-ellipsis" title="{escaped_name}">{escaped_name}</span>{fmt_badge}</div>',
             unsafe_allow_html=True,
         )
-        if active_report is not None and pdf_res is not None and pdf_res.success:
-            tier_text, _ = match_tier(active_report.overall_match_pct)
-            chip_cls = match_tier_chip_class(active_report.overall_match_pct)
-            pct_str = f"{active_report.overall_match_pct:.0f}%"
+        if has_active_file:
+            st.caption(f"Status: {upload_status} · {opt_status}")
+            if last_analyzed:
+                st.caption(f"Last analyzed: {last_analyzed}")
+        if latest_score is not None and has_active_file:
+            tier_text, _ = match_tier(float(latest_score))
+            chip_cls = match_tier_chip_class(float(latest_score))
+            pct_str = f"{float(latest_score):.0f}%"
             st.markdown(
                 f'<div class="jobify-match-line"><span>Latest match:</span>'
                 f'<span class="jobify-chip {chip_cls}">{pct_str} · {tier_text}</span></div>',
                 unsafe_allow_html=True,
             )
-            if st.button(
-                "Clear my data",
-                icon=":material/delete_sweep:",
-                key="sidebar_clear_data_btn",
-                width="stretch",
-            ):
-                clear_user_data(config)
-        elif pdf_res is not None and pdf_res.success:
-            st.caption("Latest match: Not analyzed yet")
-            if st.button(
-                "Clear my data",
-                icon=":material/delete_sweep:",
-                key="sidebar_clear_data_btn",
-                width="stretch",
-            ):
-                clear_user_data(config)
         else:
             st.caption("Latest match: Not analyzed yet")
+
+        if has_active_file:
+            if st.button(
+                "Clear my data",
+                icon=":material/delete_sweep:",
+                key="sidebar_clear_data_btn",
+                width="stretch",
+            ):
+                clear_user_data(config)

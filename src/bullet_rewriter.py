@@ -105,26 +105,59 @@ _ACTION_OR_ACHIEVEMENT_VERB_RE = re.compile(
     r"trained|deployed|tested|validated|optimized|improved|reduced|increased|analyzed|"
     r"extracted|integrated|configured|managed|led|collaborated|contributed|worked|"
     r"helped|assisted|used|applied|authored|published|presented|won|earned|ranked|"
-    r"secured|awarded|achieved|delivered|shipped|refactored|migrated|maintained)\b",
+    r"secured|awarded|achieved|delivered|shipped|refactored|migrated|maintained|"
+    r"fixed|resolved|debugged|documented|coordinated|prepared|wrote|participated)\b",
     re.IGNORECASE,
 )
 _NUMBER_TOKEN_RE = re.compile(r"\b\d+(?:\.\d+)?%?")
 
 # Safe factual verb transformations: (pattern, action_primary, action_alt, infinitive, gerund)
 _VERB_FORMS: tuple[tuple[re.Pattern[str], str, str, str, str], ...] = (
+    (re.compile(r"^worked\s+on\s+developing\b", re.IGNORECASE), "Developed", "Implemented", "develop", "developing"),
+    (re.compile(r"^worked\s+on\s+building\b", re.IGNORECASE), "Built", "Engineered", "build", "building"),
+    (re.compile(r"^worked\s+on\s+creating\b", re.IGNORECASE), "Created", "Built", "create", "creating"),
+    (re.compile(r"^worked\s+on\s+designing\b", re.IGNORECASE), "Designed", "Structured", "design", "designing"),
+    (re.compile(r"^worked\s+on\s+implementing\b", re.IGNORECASE), "Implemented", "Built", "implement", "implementing"),
     (re.compile(r"^worked\s+on\b", re.IGNORECASE), "Developed", "Implemented", "develop", "developing"),
+    (re.compile(r"^worked\s+with\b", re.IGNORECASE), "Applied", "Worked with", "apply", "applying"),
     (re.compile(r"^helped\s+(?:with|to\s+build)\b", re.IGNORECASE), "Collaborated on", "Contributed to", "support", "collaborating on"),
     (re.compile(r"^assisted\s+(?:in|with)\b", re.IGNORECASE), "Supported", "Contributed to", "support", "supporting"),
+    (re.compile(r"^participated\s+in\b", re.IGNORECASE), "Participated in", "Contributed to", "participate in", "participating in"),
+    (re.compile(r"^supported\s+developing\b", re.IGNORECASE), "Developed", "Built", "develop", "developing"),
+    (re.compile(r"^supported\s+building\b", re.IGNORECASE), "Built", "Engineered", "build", "building"),
+    (re.compile(r"^supported\s+creating\b", re.IGNORECASE), "Created", "Built", "create", "creating"),
+    (re.compile(r"^supported\s+designing\b", re.IGNORECASE), "Designed", "Structured", "design", "designing"),
+    (re.compile(r"^supported\s+implementing\b", re.IGNORECASE), "Implemented", "Built", "implement", "implementing"),
+    (re.compile(r"^supported\s+testing\b", re.IGNORECASE), "Tested", "Validated", "test", "testing"),
+    (re.compile(r"^supported\s+maintaining\b", re.IGNORECASE), "Maintained", "Enhanced", "maintain", "maintaining"),
+    (re.compile(r"^supported\b", re.IGNORECASE), "Supported", "Assisted with", "support", "supporting"),
+    (re.compile(r"^contributed\s+to\b", re.IGNORECASE), "Contributed to", "Supported", "contribute to", "contributing to"),
+    (re.compile(r"^collaborated\s+(?:on|with)\b", re.IGNORECASE), "Collaborated on", "Partnered on", "collaborate on", "collaborating on"),
     (re.compile(r"^responsible\s+for\b", re.IGNORECASE), "Managed", "Coordinated", "manage", "managing"),
     (re.compile(r"^involved\s+in\b", re.IGNORECASE), "Contributed to", "Supported", "advance", "contributing to"),
     (re.compile(r"^made\b", re.IGNORECASE), "Built", "Created", "build", "building"),
     (re.compile(r"^did\b", re.IGNORECASE), "Executed", "Completed", "execute", "executing"),
     (re.compile(r"^used\b", re.IGNORECASE), "Applied", "Leveraged", "apply", "applying"),
+    (re.compile(r"^fixed\b", re.IGNORECASE), "Resolved", "Fixed", "resolve", "resolving"),
+    (re.compile(r"^resolved\b", re.IGNORECASE), "Resolved", "Addressed", "resolve", "resolving"),
+    (re.compile(r"^debugged\b", re.IGNORECASE), "Debugged", "Troubleshot", "debug", "debugging"),
+    (re.compile(r"^refactored\b", re.IGNORECASE), "Refactored", "Restructured", "refactor", "refactoring"),
+    (re.compile(r"^documented\b", re.IGNORECASE), "Documented", "Prepared documentation for", "document", "documenting"),
+    (re.compile(r"^coordinated\b", re.IGNORECASE), "Coordinated", "Organized", "coordinate", "coordinating"),
+    (re.compile(r"^prepared\b", re.IGNORECASE), "Prepared", "Compiled", "prepare", "preparing"),
+    (re.compile(r"^wrote\b", re.IGNORECASE), "Authored", "Wrote", "write", "writing"),
     (re.compile(r"^built\b", re.IGNORECASE), "Engineered", "Developed", "build", "building"),
     (re.compile(r"^developed\b", re.IGNORECASE), "Engineered", "Implemented", "develop", "developing"),
     (re.compile(r"^created\b", re.IGNORECASE), "Built", "Designed", "create", "creating"),
-    (re.compile(r"^designed\b", re.IGNORECASE), "Architected", "Structured", "design", "designing"),
+    (re.compile(r"^designed\b", re.IGNORECASE), "Designed", "Structured", "design", "designing"),
     (re.compile(r"^implemented\b", re.IGNORECASE), "Built", "Delivered", "implement", "implementing"),
+    (re.compile(r"^engineered\b", re.IGNORECASE), "Engineered", "Developed", "engineer", "engineering"),
+    (re.compile(r"^architected\b", re.IGNORECASE), "Architected", "Designed", "architect", "architecting"),
+    (re.compile(r"^deployed\b", re.IGNORECASE), "Deployed", "Delivered", "deploy", "deploying"),
+    (re.compile(r"^integrated\b", re.IGNORECASE), "Integrated", "Connected", "integrate", "integrating"),
+    (re.compile(r"^configured\b", re.IGNORECASE), "Configured", "Set up", "configure", "configuring"),
+    (re.compile(r"^maintained\b", re.IGNORECASE), "Maintained", "Sustained", "maintain", "maintaining"),
+    (re.compile(r"^delivered\b", re.IGNORECASE), "Delivered", "Shipped", "deliver", "delivering"),
     (re.compile(r"^automated\b", re.IGNORECASE), "Streamlined", "Automated", "automate", "automating"),
     (re.compile(r"^tested\b", re.IGNORECASE), "Validated", "Verified", "test", "testing"),
     (re.compile(r"^analyzed\b", re.IGNORECASE), "Evaluated", "Examined", "analyze", "analyzing"),
@@ -360,6 +393,14 @@ def _parse_bullet_clauses(
 ) -> _ParsedBulletClauses:
     """Decompose a bullet into action verb, work object, tech stack, and purpose."""
     cleaned = _tighten_filler_words(bullet.strip().rstrip("."))
+    # Strip any already-stacked leading verb pair (e.g. "Delivered fixed UI issues" -> "fixed UI issues").
+    cleaned = re.sub(
+        r"^(?:delivered|executed|built|developed|engineered|implemented)\s+"
+        r"(?=(?:delivered|fixed|resolved|supported|worked|built|developed|created|implemented|assisted|helped)\b)",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    ).strip()
     has_metric = bool(_NUMBER_TOKEN_RE.search(cleaned))
     section_name = _find_bullet_section(cleaned, resume_text)
 
@@ -369,6 +410,7 @@ def _parse_bullet_clauses(
     gerund = "delivering"
     remainder = cleaned
 
+    matched_verb = False
     for pattern, primary, alt, inf, ger in _VERB_FORMS:
         match = pattern.match(cleaned)
         if match:
@@ -377,7 +419,19 @@ def _parse_bullet_clauses(
             infinitive = inf
             gerund = ger
             remainder = cleaned[match.end() :].strip()
+            matched_verb = True
             break
+
+    # Guard against stacking a second verb on top of an already active verb opener.
+    if not matched_verb:
+        lead_match = _ACTION_OR_ACHIEVEMENT_VERB_RE.match(cleaned)
+        if lead_match:
+            lead_word = lead_match.group(0).strip()
+            action_primary = lead_word.capitalize()
+            action_alt = "Executed" if action_primary.lower() != "executed" else "Delivered"
+            infinitive = lead_word.lower()
+            gerund = f"{infinitive}ing" if not infinitive.endswith("e") else f"{infinitive[:-1]}ing"
+            remainder = cleaned[lead_match.end() :].strip()
 
     # Extract trailing purpose clause if cleanly separable.
     purpose_phrase: str | None = None
@@ -432,34 +486,32 @@ def _build_offline_alternatives(
     aligned_skills = [s for s in bullet_skills if s in jd_skill_names]
     skills_to_highlight = aligned_skills or bullet_skills
 
-    # Deduplicate skills that already appear literally inside work_object if tech_phrase is absent.
+    # Deduplicate skills that already appear literally inside work_object.
     work_lower = parsed.work_object.lower()
     distinct_skills = [s for s in skills_to_highlight if s.lower() not in work_lower]
-    tech_display = parsed.tech_phrase or _format_skill_list(distinct_skills or skills_to_highlight)
+    tech_display = parsed.tech_phrase or _format_skill_list(distinct_skills)
 
-    # 1. Action-First Version (Leads with active ownership, deliverable, and purpose)
-    if parsed.purpose_phrase and tech_display:
+    # 1. Action-First Version (Leads with active ownership, deliverable, and purpose — never repeats tech already in object)
+    if parsed.purpose_phrase and tech_display and tech_display.lower() not in work_lower:
         alt_1_text = (
-            f"{parsed.action_primary} {parsed.work_object} to support {parsed.purpose_phrase}, "
-            f"implementing the solution with {tech_display}."
+            f"{parsed.action_primary} {parsed.work_object} using {tech_display} "
+            f"to support {parsed.purpose_phrase}."
         )
-    elif tech_display:
-        alt_1_text = (
-            f"{parsed.action_primary} {parsed.work_object}, implementing core functionality "
-            f"with {tech_display}."
-        )
+    elif tech_display and tech_display.lower() not in work_lower:
+        alt_1_text = f"{parsed.action_primary} {parsed.work_object} using {tech_display}."
     elif parsed.purpose_phrase:
         alt_1_text = (
-            f"{parsed.action_primary} {parsed.work_object} aimed at {parsed.purpose_phrase}."
+            f"{parsed.action_primary} {parsed.work_object} to support {parsed.purpose_phrase}."
         )
     else:
-        alt_1_text = f"{parsed.action_alt} {parsed.work_object}."
+        alt_1_text = f"{parsed.action_primary} {parsed.work_object}."
 
     # Ensure Action-First never trivially echoes the original sentence.
     if alt_1_text.rstrip(".").lower() == original_bullet.strip().rstrip(".").lower():
-        alt_1_text = f"{parsed.action_alt} {parsed.work_object}" + (
-            f" using {tech_display}." if tech_display else "."
-        )
+        if tech_display and tech_display.lower() not in work_lower:
+            alt_1_text = f"{parsed.action_alt} {parsed.work_object} using {tech_display}."
+        else:
+            alt_1_text = f"{parsed.action_alt} {parsed.work_object}."
 
     alt_1 = BulletAlternative(
         style="1. Action-First ATS Rewrite",
@@ -504,7 +556,7 @@ def _build_offline_alternatives(
     # 3. Impact-Ready Version (Leads with purpose/outcome and optional metric slot)
     if parsed.has_metric:
         # Original bullet already has verified numbers/metrics — spotlight outcome without placeholders.
-        if tech_display:
+        if tech_display and tech_display.lower() not in work_lower:
             alt_3_text = (
                 f"Achieved measurable results by {parsed.gerund} {parsed.work_object} "
                 f"using {tech_display}."
@@ -516,7 +568,7 @@ def _build_offline_alternatives(
             "supporting method concise."
         )
     elif parsed.purpose_phrase:
-        method_tail = f" with {tech_display}" if tech_display else ""
+        method_tail = f" with {tech_display}" if (tech_display and tech_display.lower() not in work_lower) else ""
         alt_3_text = (
             f"Supported {parsed.purpose_phrase} by {parsed.gerund} {parsed.work_object}"
             f"{method_tail} — [add verified metric or scale if measured]."
@@ -526,7 +578,7 @@ def _build_offline_alternatives(
             "measured outcome if available."
         )
     else:
-        method_tail = f" using {tech_display}" if tech_display else ""
+        method_tail = f" using {tech_display}" if (tech_display and tech_display.lower() not in work_lower) else ""
         alt_3_text = (
             f"Strengthened project delivery by {parsed.gerund} {parsed.work_object}"
             f"{method_tail}, resulting in [add verified outcome or metric if measured]."
